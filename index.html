@@ -4900,7 +4900,7 @@ function sendOrder(){
   hap('medium');
   const txt=buildOrderText();
   // прямой чат с менеджером, текст заказа уже в поле ввода
-  const url='https://t.me/Kinetiq_wheels?text='+encodeURIComponent(txt);
+  const url='https://t.me/KlNETlQ?text='+encodeURIComponent(txt);
   const W=window.Telegram&&window.Telegram.WebApp;
   if(W&&typeof W.openTelegramLink==='function'){W.openTelegramLink(url);return;}
   window.open(url,'_blank');
