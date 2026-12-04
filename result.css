@@ -228,10 +228,15 @@
 #typelist .tc-name { padding: 0; font-size: 17px; }
 #typelist .tc-short { font-size: 13px; line-height: 1.4; }
 #typelist .tc-tags { display: none; }
-#typelist .typecard[data-id="individual"] .tc-tags { display: block; margin: 0; }
+#typelist .typecard[data-id="individual"] .tc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+}
 #typelist .typecard[data-id="individual"] .tc-short { display: none; }
 #typelist .tc-tag { padding: 0; border: 0; border-radius: 0; font-size: 12px; }
-#typelist .tc-tag + .tc-tag::before { content: " · "; white-space: pre; }
+#typelist .tc-tag:last-child { flex-basis: 100%; }
 
 #typelist .opt-tick {
   position: static;
