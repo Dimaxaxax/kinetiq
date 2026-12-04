@@ -1273,6 +1273,7 @@ button:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
 }
 
 </style>
+<link rel="stylesheet" href="result.css">
 </head>
 <body>
 
@@ -1366,11 +1367,14 @@ button:focus-visible{outline:2px solid var(--accent-2);outline-offset:3px}
   <section class="card" id="card-result">
     <div class="card-solid"></div>
     <div class="card-in res-card">
-      <h1 class="headline">Ваш комплект</h1>
+      <div class="result-heading">
+        <h1 class="headline">Ваш комплект</h1>
+        <button class="result-edit" type="button" onclick="goCard(1)">Изменить</button>
+      </div>
       <div id="result"></div>
     </div>
     <div class="navbar" id="navbar-result">
-      <button class="nav-go off" id="result-cta" type="button" onclick="sendOrder()" disabled>Связаться с менеджером</button>
+      <button class="nav-go off" id="result-cta" type="button" onclick="sendOrder()" disabled>Написать в Telegram</button>
     </div>
   </section>
 
@@ -4149,7 +4153,7 @@ function enterStep(step){
   const previous=current;current=step;
   normalizeState();applyRefVisibility();prepareStep(step);
   setChrome(step);updateNav();updatePrice();
-  syncMainButton(step);syncBackBtn();
+  syncBackBtn();
   if(previous!==step)KQMotion.enter(deck.children[step],step>previous?1:-1);
 }
 let _navTimer=null,_navLock=false;
@@ -4876,25 +4880,7 @@ function shareToTelegram(txt){
   if(TG&&TG.openTelegramLink){TG.openTelegramLink(url);}else{window.open(url,'_blank');}
 }
 
-/* ===== нативная кнопка Telegram на шаге Итог ===== */
-let RESULT_STEP=5;
-function syncMainButton(i){
-  const W=window.Telegram&&window.Telegram.WebApp;
-  if(!W||!W.MainButton)return;
-  const mb=W.MainButton;
-  if(i===RESULT_STEP&&perDisc()!=null&&validateOrder()){
-    mb.setText('Связаться с менеджером');
-    try{
-      if(typeof mb.setParams==='function')mb.setParams({color:'#b08d57',text_color:'#17181b'});
-      else{mb.color='#b08d57';mb.textColor='#17181b';}
-      if(typeof W.setBottomBarColor==='function')W.setBottomBarColor('#1a1c1f');
-    }catch(e){}
-    if(!mb._kqBound){mb.onClick(sendOrder);mb._kqBound=true;}
-    mb.show();mb.enable&&mb.enable();
-  }else{
-    mb.hide();
-  }
-}
+const RESULT_STEP=5;
 function sendOrder(){
   if(!validateOrder()){hap('medium');flashNotice('Заполните: '+missingList().join(', '));return;}
   hap('medium');
@@ -4902,8 +4888,8 @@ function sendOrder(){
   // прямой чат с менеджером, текст заказа уже в поле ввода
   const url='https://t.me/KlNETlQ?text='+encodeURIComponent(txt);
   const W=window.Telegram&&window.Telegram.WebApp;
-  if(W&&typeof W.openTelegramLink==='function'){W.openTelegramLink(url);return;}
-  window.open(url,'_blank');
+  if(W?.initData&&typeof W.openTelegramLink==='function'){W.openTelegramLink(url);return;}
+  window.open(url,'_blank','noopener,noreferrer');
 }
 let noticeT=null;
 function flashNotice(msg){
@@ -5058,51 +5044,51 @@ function buildResult(){
   const pd=perDisc();const root=$('#result');
   const cta=$('#result-cta'),canSubmit=pd!=null&&validateOrder();
   cta.disabled=!canSubmit;cta.classList.toggle('off',!canSubmit);
-  if(pd==null){root.innerHTML='<p class="sub" style="margin-top:10px">Вернитесь и завершите выбор типа и размера, чтобы увидеть стоимость.</p>';return;}
-  const dlabel=S.diam.includes('+')?S.diam.split('+').map(x=>'R'+x).join(' + '):'R'+S.diam;
-  const colName=(COLORS.find(x=>x.id===S.color)||{}).name||'';
-  const designTitle=S.refChoice==='own'?'Свой эскиз':(S.disk?('Дизайн '+S.disk):'Дизайн диска');
-  const designSub=S.refChoice==='own'?'Фото, рисунок или 3D-модель':(colName||'Индивидуальная отделка');
-  let optRows='';allOpts().forEach(id=>{const o=OPTIONS.find(x=>x.id===id);if(o)optRows+=`<div class="res-optline"><span class="n">${o.name}</span><span class="p">+ ${fmt(optSetDisp(o))}</span></div>`;});
-  const hasOpts=allOpts().size>0;
+  if(pd==null){root.innerHTML='<p class="result-copy">Вернитесь и завершите выбор типа и размера, чтобы увидеть стоимость.</p>';return;}
+  const wheelCode=S.refChoice==='collection'?S.disk:null;
+  const ownSketch=S.refChoice==='own';
+  const color=COLORS.find(item=>item.id===S.color)||COLORS[0];
+  const designTitle=wheelCode?'Дизайн '+wheelCode:ownSketch?'Свой эскиз':'Дизайн не выбран';
+  const designSub=wheelCode?color.name:ownSketch?'Фото, рисунок или 3D-модель':'Поможем подобрать дизайн';
+  const includedOpen=root.querySelector('.result-included')?.open;
+  const optRows=[...allOpts()].map(id=>OPTIONS.find(item=>item.id===id)).filter(Boolean)
+    .map(option=>`<div><dt>${option.name}</dt><dd>+ ${fmt(optSetDisp(option))}</dd></div>`).join('');
   root.innerHTML=`
-    <div class="res-wrap">
-      ${validateOrder()?'':`<div class="res-row" style="color:var(--accent-2)"><span class="k">Не заполнено</span><span class="v" style="font-size:13px">${missingList().join(', ')}</span></div>`}
-      <div class="res-compact-card">
-        <div class="res-compact-top ${S.refChoice==='collection'&&S.disk?'has-wheel':'no-wheel'}">
-          ${S.refChoice==='collection'&&S.disk?`<canvas id="res-canvas" class="res-compact-canvas" width="920" height="920"></canvas>`:''}
-          <div class="res-product-copy">
-            <div class="res-compact-name">${designTitle}</div>
-            <div class="res-compact-sub ${S.refChoice==='own'?'muted':''}">${designSub}</div>
-            ${S.refChoice==='own'?`<div class="res-compact-note">После заявки менеджеру можно отправить фото, рисунок или 3D-модель — адаптируем дизайн под ваш автомобиль.</div>`:''}
-          </div>
-        </div>
-        <div class="res-compact-body">
-          <dl class="res-spec-grid">
-            <div><dt>Тип диска</dt><dd>${typeName(S.type)}</dd></div>
-            <div><dt>Диаметр</dt><dd>${dlabel}</dd></div>
-          </dl>
-          ${hasOpts?`<div class="res-optbox">${optRows}</div>`:''}
-          <div class="res-total compact"><span class="k">Итого за комплект</span><span class="v">${fmt(totalRub())}</span></div>
-        </div>
-      </div>
-      <div class="res-incl-card">
-        <div class="ttl">Включено в стоимость</div>
-        <div class="res-incl-list">
-          <div class="incl-row">Любой дизайн дисков</div>
-          <div class="incl-row">Любые параметры под ваш автомобиль</div>
-          <div class="incl-row">3D-рендер до производства</div>
-          <div class="incl-row">Доставка по Москве и до ТК</div>
-          <div class="incl-row">Гарантия 5 лет</div>
-        </div>
-      </div>
-      <div class="res-rate-compact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Стоимость обновляется ежедневно по актуальному курсу валют.</span></div>
-    </div>`;
-  /* «Включено» всегда раскрыто */
-  if(S.refChoice==='collection'&&S.disk){
-    const cv=$('#res-canvas');
-    if(cv){const c=COLORS.find(x=>x.id===S.color)||COLORS[0];
-      const code=S.disk,colorId=S.color,im=new Image();im.kqWheelCode=code;im.onload=()=>{if(!cv.isConnected||S.disk!==code||S.color!==colorId)return;try{recolorTo(cv.getContext('2d'),im,c);}catch(e){}};im.src=DISK_B64[code];}
+    ${canSubmit?'':`<p class="result-copy">Для заказа выберите: ${missingList().join(', ')}.</p>`}
+    ${wheelCode?`<canvas id="res-canvas" class="result-wheel" width="920" height="920" role="img" aria-label="${designTitle}"></canvas>`:''}
+    <div class="result-product">
+      <h2>${designTitle}</h2>
+      <p class="result-copy">${designSub}</p>
+      ${ownSketch?'<p class="result-copy">После заявки менеджеру можно отправить фото, рисунок или 3D-модель — адаптируем дизайн под ваш автомобиль.</p>':''}
+    </div>
+    <dl class="result-specs">
+      <div><dt>Тип диска</dt><dd>${typeName(S.type)}</dd></div>
+      <div><dt>Диаметр</dt><dd class="result-diameter">${diamLabel()}</dd></div>
+      ${optRows}
+    </dl>
+    <div class="result-total">
+      <p class="result-copy">Итого за комплект</p>
+      <span class="result-price">${fmt(totalRub())}</span>
+    </div>
+    <details class="result-included"${includedOpen?' open':''}>
+      <summary>Что входит в стоимость</summary>
+      <ul>
+        <li>Любой дизайн дисков</li>
+        <li>Любые параметры под ваш автомобиль</li>
+        <li>3D-рендер до производства</li>
+        <li>Доставка по Москве и до ТК</li>
+        <li>Гарантия 5 лет</li>
+      </ul>
+    </details>
+    <p class="result-copy">Стоимость обновляется ежедневно по актуальному курсу валют.</p>`;
+  if(wheelCode){
+    const canvas=$('#res-canvas'),image=new Image(),colorId=S.color;
+    image.kqWheelCode=wheelCode;
+    image.onload=()=>{
+      if(!canvas.isConnected||S.disk!==wheelCode||S.color!==colorId)return;
+      recolorTo(canvas.getContext('2d'),image,color);
+    };
+    image.src=DISK_B64[wheelCode];
   }
 }
 
@@ -5125,6 +5111,7 @@ function visIndex(i){ // порядковый номер шага среди В�
 function buildBars(){$('#bars').innerHTML=Array.from({length:TOTAL},(_,i)=>`<div class="bar" data-b="${i}"><i></i></div>`).join('');}
 function refreshBars(){const n=activeSteps();$('#bars').querySelectorAll('.bar').forEach((b,k)=>{b.style.display=k<n?'':'none';});}
 function setChrome(i){
+  document.body.classList.toggle('result-active',i===RESULT_STEP);
   refreshBars();
   const vi=visIndex(i), total=activeSteps();
   $('#bars').querySelectorAll('.bar').forEach((b,k)=>{b.classList.toggle('done',k<vi);b.classList.toggle('active',k===vi);});
@@ -5267,7 +5254,7 @@ KQMotion.init({
 });
 
 /* INIT */
-(function(){const TG=window.Telegram&&window.Telegram.WebApp;const isTelegramApp=Boolean(TG&&TG.initData&&TG.MainButton);document.body.classList.toggle('has-mb',isTelegramApp);})();
+TG?.MainButton?.hide();
 buildBars();setChrome(0);
 renderTypes();renderDiams();renderOpts();renderFaq();updatePrice();updateNav();
 loadRate();
@@ -5415,7 +5402,6 @@ document.addEventListener('visibilitychange',()=>{try{if(document.visibilityStat
           if(target)deck.scrollLeft=target.offsetLeft;
         }
       }catch(_){}
-      if(typeof syncMainButton==='function')syncMainButton(current);
       if(typeof syncBackBtn==='function')syncBackBtn();
     }finally{
       requestAnimationFrame(()=>document.body.classList.remove('kq-reflowing'));
@@ -5448,10 +5434,18 @@ document.addEventListener('visibilitychange',()=>{try{if(document.visibilityStat
       TG.onEvent('activated',()=>scheduleRestore({showHome:false,resetGuide:false},120));
     }
   }catch(_){}
-  try{
-    if(TG&&typeof TG.expand==='function')TG.expand();
-    if(TG&&typeof TG.requestFullscreen==='function')TG.requestFullscreen();
-  }catch(_){}
+  if(TG?.initData&&typeof TG.requestFullscreen==='function'&&TG.isVersionAtLeast?.('8.0')){
+    const requestFullscreen=()=>{
+      if(TG.isFullscreen)return;
+      try{TG.requestFullscreen();}catch(_){}
+    };
+    const retryOnTap=()=>requestFullscreen();
+    TG.onEvent('fullscreenChanged',()=>{
+      if(TG.isFullscreen)document.removeEventListener('pointerup',retryOnTap,true);
+    });
+    document.addEventListener('pointerup',retryOnTap,{capture:true,once:true});
+    requestAnimationFrame(requestFullscreen);
+  }
   scheduleRestore({showHome:false,resetGuide:true},60);
 })();
 
