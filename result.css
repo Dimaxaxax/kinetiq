@@ -208,29 +208,30 @@
 }
 
 /* Options share the same fixed header and price bar as the configurator. */
-#optlist { gap: 7px; margin-top: 0; }
+#optlist { gap: 10px; margin-top: 0; }
 #optlist > .opt {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px 44px;
   align-items: center;
   column-gap: 3px;
-  padding: 8px 7px 8px 12px;
-  border-radius: 12px;
+  padding-block: clamp(12px, calc(var(--app-room) * .021), 17px);
+  padding-inline: 14px 9px;
+  border-radius: 14px;
 }
 
 #optlist .opt-top { display: contents; }
 #optlist .opt-name {
   grid-area: 1 / 1;
   align-self: end;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.25;
 }
 
 #optlist .opt-price {
   grid-area: 2 / 1;
   align-self: start;
-  margin: 3px 0 0;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 13px;
   line-height: 1.3;
 }
 
@@ -254,10 +255,18 @@
 
 #optlist .opt-status, #optlist .opt-desc { grid-column: 1 / -1; }
 #optlist .opt-status { margin-top: 4px; font-size: 12px; }
-#optlist .opt.expanded .opt-desc { margin-top: 8px; padding-right: 5px; }
-#optlist .opt-photo { margin-bottom: 8px; }
+#optlist .opt.expanded .opt-desc { margin-top: 12px; }
+#optlist .opt-photo {
+  margin-bottom: 10px;
+  border: 0;
+  background: transparent;
+}
 #optlist .opt-photo img {
-  max-height: clamp(104px, calc(var(--app-room) * .22), 168px);
+  width: auto;
+  max-width: 100%;
+  max-height: clamp(136px, calc(var(--app-room) * .32), 244px);
+  margin-inline: auto;
+  border-radius: 12px;
 }
 
 .card:has(> #pricebar) > .card-in {
